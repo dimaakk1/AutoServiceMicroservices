@@ -83,6 +83,7 @@ public sealed class OrderForecastTests : IAsyncLifetime
 
     [Theory]
     [InlineData("estimated-duration", "owner")]
+    [InlineData("estimated-duration", "admin")]
     [InlineData("delay-risk", "admin")]
     public async Task MissingOrderReturnsNotFound(string endpoint, string user)
     {
@@ -93,6 +94,7 @@ public sealed class OrderForecastTests : IAsyncLifetime
 
     [Theory]
     [InlineData("estimated-duration", "owner", "estimatedDurationMinutes", 94.5)]
+    [InlineData("estimated-duration", "admin", "estimatedDurationMinutes", 94.5)]
     [InlineData("delay-risk", "admin", "delayProbability", 0)]
     public async Task ReturnsOnlyRequestedForecast(string endpoint, string user, string field, double value)
     {
@@ -116,6 +118,17 @@ public sealed class OrderForecastTests : IAsyncLifetime
         using var response = await GetAsync($"{OrderRoute}/delay-risk", "admin");
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         prediction.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task AdminCanGetDurationWithoutPlan()
+    {
+        order.PlannedCompletionAt = null;
+        prediction.Setup(client => client.PredictRepairAsync(It.Is<PredictRepairRequest>(request => !request.HasPlannedBudgetMinutes),
+                null, It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+            .Returns(Call(new PredictRepairReply { EstimatedDurationMinutes = 94.5 }));
+        using var response = await GetAsync($"{OrderRoute}/estimated-duration", "admin");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

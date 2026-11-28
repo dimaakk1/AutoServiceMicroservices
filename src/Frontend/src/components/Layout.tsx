@@ -37,9 +37,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const isAdmin = user?.role === "Admin";
   const isMechanic = user?.role === "Mechanic";
+  const accountItems = user && !isMechanic ? authNavItems : [];
   const desktopNavItems = [
     ...navItems.filter((item) => item.to !== "/booking"),
-    ...(user && !isMechanic ? authNavItems.filter((item) => item.to !== "/profile") : []),
+    ...accountItems.filter((item) => item.to !== "/profile"),
   ];
 
   const active = (to: string) =>
@@ -144,7 +145,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               )}
 
               <nav className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                {[...navItems, ...(user && !isMechanic ? authNavItems : [])].map((item) => (
+                {[...navItems, ...accountItems].map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}

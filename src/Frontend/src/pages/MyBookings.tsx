@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { useAuth } from "../lib/auth-context";
 import { Button } from "../components/ui/button";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { createCheckout } from "../api/payment";
 import {
   CalendarDays,
@@ -17,8 +16,6 @@ import {
 import { toast } from "sonner";
 
 import { getOrdersWithItems, updateOrder } from "../api/order";
-import { getVehicles } from "../api/vehicle";
-import type { Vehicle } from "../api/vehicle";
 import { PageHeader } from "../components/PageHeader";
 import { OrderForecast } from "../components/OrderForecast";
 
@@ -40,53 +37,12 @@ type BookingOrder = {
   items: BookingItem[];
 };
 
-type GarageCheck = { ownerId: string; vehicles: Vehicle[] | null };
-
-function getDurationBlockers(order: BookingOrder, garage: GarageCheck | null): ReactNode[] {
-  if (order.status === "Completed") return ["Ремонт уже завершено. Прогноз потрібен лише для активних записів."];
-  if (order.status === "Cancelled") return ["Запис скасовано."];
-
-  const reasons: ReactNode[] = [];
-  if (!order.mechanicId?.trim()) reasons.push("Майстра ще не призначено.");
-  if (!order.items?.length) reasons.push("До запису не додано жодної послуги.");
-  if (!order.vehicleId) {
-    reasons.push("До запису не прив’язано автомобіль.");
-  } else if (!garage) {
-    reasons.push("Перевіряємо дані автомобіля…");
-  } else if (!garage.vehicles) {
-    reasons.push("Не вдалося перевірити дані авто. Оновіть сторінку й спробуйте ще раз.");
-  } else {
-    const vehicle = garage.vehicles.find((item) => item.id.toLowerCase() === order.vehicleId?.toLowerCase());
-    if (!vehicle) {
-      reasons.push("Автомобіля з цього запису більше немає у вашому гаражі.");
-    } else if (typeof vehicle.mileageKm !== "number" || !Number.isInteger(vehicle.mileageKm) || vehicle.mileageKm < 0) {
-      reasons.push(<>У профілі авто не вказано пробіг. <Link className="underline" to={`/my-vehicles/${vehicle.id}/edit`}>Вказати пробіг</Link></>);
-    }
-  }
-  return reasons;
-}
-
 export default function MyBookings() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState<BookingOrder[]>([]);
   const [loading, setLoading] = useState(true);
-  const [garageCheck, setGarageCheck] = useState<GarageCheck | null>(null);
-  const ownerId = user?.id;
-
-  useEffect(() => {
-    if (!ownerId) return;
-    const controller = new AbortController();
-    getVehicles(AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
-      .then(({ data }) => {
-        if (!controller.signal.aborted) setGarageCheck({ ownerId, vehicles: data });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setGarageCheck({ ownerId, vehicles: null });
-      });
-    return () => controller.abort();
-  }, [ownerId]);
 
   useEffect(() => {
     if (!user) return;
@@ -249,12 +205,9 @@ export default function MyBookings() {
         title="Мої записи"
         description="Статуси замовлень, вибрані послуги, оплата та керування візитами в одному місці."
       >
-          <Button
-            onClick={() => navigate("/booking")}
-            className="px-6"
-          >
-            Новий запис
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => navigate("/booking")} className="px-6">Новий запис</Button>
+          </div>
       </PageHeader>
       <div className="container max-w-5xl py-10 md:py-14">
 
@@ -356,7 +309,6 @@ export default function MyBookings() {
                           key={JSON.stringify([order.orderId, order.vehicleId, order.mechanicId, order.orderDate, order.status])}
                           orderId={order.orderId}
                           kind="duration"
-                          blockedBy={getDurationBlockers(order, garageCheck?.ownerId === ownerId ? garageCheck : null)}
                         />
                       </div>
 

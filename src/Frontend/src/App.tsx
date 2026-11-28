@@ -12,6 +12,7 @@ import Auth from "./pages/Auth";
 import Booking from "./pages/Booking";
 import Profile from "./pages/Profile";
 import MyBookings from "./pages/MyBookings";
+import RepairForecasts from "./pages/RepairForecasts";
 import MyVehicles from "./pages/MyVehicles";
 import VehicleForm from "./pages/VehicleForm";
 import VehicleDetails from "./pages/VehicleDetails";
@@ -97,6 +98,7 @@ export default function App() {
             <Route path="/my-vehicles/:id" element={<ProtectedRoute><VehicleDetails /></ProtectedRoute>} />
             <Route path="/my-vehicles/:id/edit" element={<ProtectedRoute><VehicleForm /></ProtectedRoute>} />
             <Route path="/vin-decoder" element={<VinDecoder />} />
+            <Route path="/repair-forecasts/:orderId" element={<ProtectedRoute><RepairForecasts /></ProtectedRoute>} />
 
             <Route
               path="/mechanic"
@@ -108,6 +110,7 @@ export default function App() {
             />
 
             {/* ADMIN */}
+            <Route path="/admin/repair-forecasts/:orderId" element={<ProtectedRoute role="Admin"><RepairForecasts admin /></ProtectedRoute>} />
             <Route
               path="/admin"
               element={

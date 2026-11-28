@@ -369,3 +369,6 @@ FodyWeavers.xsd
 
 # Python training bytecode
 __pycache__/
+
+# Coursework report drafts and figures (local only)
+/docs/

@@ -5,8 +5,8 @@ export const getTakenSlots = (date: string) =>
     params: { date },
   });
 
-export const getOrdersWithItems = () => {
-  return api.get("/Orders/OrderItem/with-items");
+export const getOrdersWithItems = (signal?: AbortSignal) => {
+  return api.get("/Orders/OrderItem/with-items", { signal });
 };
 
 export const createOrder = (data: {

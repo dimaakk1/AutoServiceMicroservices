@@ -24,7 +24,7 @@ public sealed class OrderForecastController(IUnitOfWork unitOfWork, RepairPredic
             return Unauthorized();
 
         var order = await unitOfWork.GetRepository<IOrderRepository>().GetByIdAsync(id);
-        if (order is null || !string.Equals(order.UserId, userId, StringComparison.Ordinal))
+        if (order is null || (!User.IsInRole("Admin") && !string.Equals(order.UserId, userId, StringComparison.Ordinal)))
             return NotFound();
 
         var forecast = await predictions.TryPredictAsync(order, cancellationToken);

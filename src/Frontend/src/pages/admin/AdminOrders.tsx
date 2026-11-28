@@ -9,7 +9,6 @@ import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Calendar } from "../../components/ui/calendar";
 import { Input } from "../../components/ui/input";
-import { OrderForecast } from "../../components/OrderForecast";
 
 import {
   Select,
@@ -88,18 +87,6 @@ type Mechanic = {
   fullName?: string | null;
   isBlocked?: boolean;
 };
-
-function getDelayRiskBlockers(order: Order): string[] {
-  if (order.status === "Completed") return ["Ремонт уже завершено."];
-  if (order.status === "Cancelled") return ["Замовлення скасовано."];
-
-  const reasons: string[] = [];
-  if (!order.plannedCompletionAt) reasons.push("Не збережено плановий термін завершення.");
-  if (!order.vehicleId) reasons.push("До замовлення не прив’язано автомобіль.");
-  if (!order.mechanicId?.trim()) reasons.push("Майстра ще не призначено.");
-  if (!order.items?.length) reasons.push("До замовлення не додано послуг.");
-  return reasons;
-}
 
 function PlannedCompletionField({ order, onSaved }: {
   order: Order;
@@ -301,7 +288,7 @@ export default function AdminOrders() {
   return (
     <div className="container py-8 max-w-6xl">
 
-      <div className="flex items-center gap-4 mb-6">
+      <div className="mb-6 flex flex-wrap items-center gap-4">
         <Link
           to="/admin"
           className="text-muted-foreground transition hover:text-accent"
@@ -313,9 +300,9 @@ export default function AdminOrders() {
           Замовлення
         </h1>
 
-        <Badge className="ml-auto bg-accent text-accent-foreground">
-          На сторінці: {orders.length}
-        </Badge>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Badge className="bg-accent text-accent-foreground">На сторінці: {orders.length}</Badge>
+        </div>
       </div>
 
       <div className="bg-card border rounded-xl p-4 mb-6 flex flex-wrap gap-3">
@@ -480,6 +467,7 @@ export default function AdminOrders() {
               <TableHead className="text-white">Користувач</TableHead>
               <TableHead className="text-white">Дата</TableHead>
               <TableHead className="text-white">Планове завершення</TableHead>
+              <TableHead className="text-white">Прогноз</TableHead>
               <TableHead className="text-white">Автомобіль</TableHead>
               <TableHead className="text-white">Послуги</TableHead>
        <TableHead className="text-white">Сума</TableHead>
@@ -517,14 +505,12 @@ export default function AdminOrders() {
                     order={order}
                     onSaved={(plannedCompletionAt) => updateVisibleOrder(order.orderId, () => ({ plannedCompletionAt }))}
                   />
-                  <div className="mt-2">
-                    <OrderForecast
-                      key={JSON.stringify([order.orderId, order.vehicleId, order.mechanicId, order.orderDate, order.plannedCompletionAt, order.status])}
-                      orderId={order.orderId}
-                      kind="risk"
-                      blockedBy={getDelayRiskBlockers(order)}
-                    />
-                  </div>
+                </TableCell>
+
+                <TableCell>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to={`/admin/repair-forecasts/${order.orderId}`}>Прогноз ремонту</Link>
+                  </Button>
                 </TableCell>
 
                 <TableCell className="text-sm">

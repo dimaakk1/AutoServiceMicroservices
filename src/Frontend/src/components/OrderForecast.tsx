@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { Activity, Clock3, LoaderCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { getDelayRisk, getEstimatedDuration } from "../api/order";
 import { Button } from "./ui/button";
 
@@ -16,20 +18,27 @@ function formatDuration(value: number) {
   return `${Math.floor(minutes / 60)} год${minutes % 60 ? ` ${minutes % 60} хв` : ""}`;
 }
 
-export function OrderForecast({ orderId, kind, blockedBy = [] }: {
+export function OrderForecast({ orderId, kind, blockedBy = [], variant = "inline", detailsPath }: {
   orderId: number;
   kind: "duration" | "risk";
   blockedBy?: ReactNode[];
+  variant?: "inline" | "panel";
+  detailsPath?: string;
 }) {
   const [state, setState] = useState<ForecastState>({ status: "idle" });
   const activeRequest = useRef<AbortController | null>(null);
   const isDuration = kind === "duration";
   const isBlocked = blockedBy.length > 0;
   const reasonsId = useId();
+  const isPanel = variant === "panel";
+  const Icon = isDuration ? Clock3 : Activity;
 
-  useEffect(() => () => activeRequest.current?.abort(), []);
+  useEffect(() => () => {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+  }, []);
 
-  const loadForecast = async () => {
+  const loadForecast = useCallback(async () => {
     if (isBlocked || activeRequest.current) return;
     const request = new AbortController();
     activeRequest.current = request;
@@ -44,43 +53,72 @@ export function OrderForecast({ orderId, kind, blockedBy = [] }: {
     } catch {
       if (!request.signal.aborted) setState({ status: "error" });
     } finally {
-      activeRequest.current = null;
+      if (activeRequest.current === request) activeRequest.current = null;
     }
-  };
+  }, [isBlocked, isDuration, orderId]);
+
+  useEffect(() => {
+    if (isPanel && !isBlocked) void loadForecast();
+  }, [isPanel, isBlocked, loadForecast]);
+
+  if (isPanel) {
+    const ready = !isBlocked && state.status === "ready";
+    const percent = ready && !isDuration ? state.value * 100 : null;
+    return (
+      <div className="border border-accent/30 bg-gradient-to-br from-accent/10 via-card to-card p-5 sm:p-7">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
+          <div className="grid size-10 place-items-center border border-accent/30 bg-accent/10 text-accent"><Icon className="size-5" aria-hidden="true" /></div>
+          <div>
+            <p className="technical-label">Результат моделі</p>
+            <h2 className="text-xl">{isDuration ? "Орієнтовна тривалість" : "Ймовірність затримки"}</h2>
+          </div>
+        </div>
+        <div className="py-5" role="status">
+          {isBlocked ? (
+            <div id={reasonsId}>
+              <p className="font-semibold">Поки не можна розрахувати прогноз</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                {blockedBy.map((reason, index) => <li key={index}>{reason}</li>)}
+              </ul>
+            </div>
+          ) : ready ? (
+            <>
+              <p className="font-display text-5xl tabular-nums text-accent sm:text-6xl">
+                {isDuration ? formatDuration(state.value) : formatPercent.format(state.value)}
+              </p>
+              {percent !== null && (
+                <div className="mt-4">
+                  <div className="h-2 overflow-hidden bg-muted" role="meter" aria-label="Ймовірність затримки" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                    <div className="h-full bg-accent motion-safe:transition-[width]" style={{ width: `${percent}%` }} />
+                  </div>
+                  <div className="mt-1 flex justify-between text-xs text-muted-foreground" aria-hidden="true"><span>0%</span><span>100%</span></div>
+                </div>
+              )}
+              <p className="mt-3 text-sm text-muted-foreground">{isDuration ? "Оцінка тривалості роботи, не час видачі авто." : "Відносно погодженого терміну завершення."}</p>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {state.status === "loading" ? "Розраховуємо прогноз…" :
+                state.status === "error" ? "Не вдалося отримати прогноз. Спробуйте ще раз." :
+                state.status === "unavailable" ? "Прогноз недоступний. Можливо, бракує даних про авто або сервіс тимчасово недоступний." :
+                "Запусти розрахунок, щоб отримати прогноз для вибраного замовлення."}
+            </p>
+          )}
+        </div>
+        <Button type="button" variant="accent" className="w-full whitespace-normal sm:w-auto" onClick={loadForecast}
+          disabled={isBlocked || state.status === "loading"} aria-describedby={isBlocked ? reasonsId : undefined}>
+          {state.status === "loading" && <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />}
+          {ready ? "Оновити прогноз" : isDuration ? "Оцінити тривалість" : "Перевірити ризик затримки"}
+        </Button>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-1 text-sm">
-      <Button type="button" size="sm" variant="outline" onClick={loadForecast}
-        disabled={isBlocked || state.status === "loading"} aria-describedby={isBlocked ? reasonsId : undefined}>
+      <Button asChild size="sm" variant="outline">
+        <Link to={detailsPath ?? `${isDuration ? "/repair-forecasts" : "/admin/repair-forecasts"}/${orderId}`}>
         {isDuration ? "Оцінити тривалість" : "Перевірити ризик затримки"}
+        </Link>
       </Button>
-      {isBlocked ? (
-        <ul id={reasonsId} className="list-disc space-y-1 pl-5 text-muted-foreground">
-          {blockedBy.map((reason, index) => <li key={index}>{reason}</li>)}
-        </ul>
-      ) : <div role="status">
-        {state.status === "loading" && <p className="text-muted-foreground">Отримуємо прогноз…</p>}
-        {state.status === "unavailable" && (
-          <p className="text-muted-foreground">
-            {isDuration
-              ? "Прогноз наразі недоступний."
-              : "Прогноз недоступний. Можливо, не вказано пробіг авто або сервіс прогнозування тимчасово недоступний."}
-          </p>
-        )}
-        {state.status === "error" && <p className="text-muted-foreground">Не вдалося отримати прогноз. Спробуйте ще раз.</p>}
-        {state.status === "ready" && (
-          <>
-            <p className="font-medium">
-              {isDuration
-                ? `Орієнтовна тривалість: ${formatDuration(state.value)}`
-                : `Ймовірність затримки: ${formatPercent.format(state.value)}`}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {isDuration ? "Це оцінка, а не час видачі авто." : "Відносно погодженого терміну завершення."}
-            </p>
-          </>
-        )}
-      </div>}
-    </div>
   );
 }
