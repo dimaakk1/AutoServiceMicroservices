@@ -15,13 +15,16 @@ namespace AutoserviceOrders.API.Controllers
     public class OrderItemController : ControllerBase
     {
         private readonly IOrderItemService _orderItemService;
+        private readonly IOrderService _orderService;
 
-        public OrderItemController(IOrderItemService orderItemService)
+        public OrderItemController(IOrderItemService orderItemService, IOrderService orderService)
         {
             _orderItemService = orderItemService;
+            _orderService = orderService;
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetAll()
         {
             var details = await _orderItemService.GetAllAsync();
@@ -31,6 +34,10 @@ namespace AutoserviceOrders.API.Controllers
         [HttpGet("order/{orderId}")]
         public async Task<IActionResult> GetItemsByOrderId(int orderId)
         {
+            var order = await _orderService.GetOrderByIdAsync(orderId);
+            if (order == null || !order.IsVisibleTo(User))
+                return NotFound();
+
             var items = await _orderItemService.GetItemsByOrderIdAsync(orderId);
             return Ok(items);
         }
@@ -43,11 +50,17 @@ namespace AutoserviceOrders.API.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
+            // The customer adds items to their own order while booking; the admin may edit any order.
+            var order = await _orderService.GetOrderByIdAsync(dto.OrderId);
+            if (order == null || !order.IsEditableBy(User))
+                return NotFound();
+
             await _orderItemService.AddOrderItemAsync(dto);
             return Ok("Order item successfully added.");
         }
 
         [HttpPut]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateOrderItem([FromBody] OrderItemDto dto)
         {
             if (!ModelState.IsValid)
@@ -58,6 +71,7 @@ namespace AutoserviceOrders.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteOrderItem(int id)
         {
             await _orderItemService.DeleteOrderItemAsync(id);

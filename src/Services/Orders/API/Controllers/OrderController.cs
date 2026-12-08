@@ -195,21 +195,28 @@ namespace AutoserviceOrders.API.Controllers
 
             var order = await _orderService.GetOrderByIdAsync(id);
 
-            if (order == null || order.UserId != userId)
+            if (string.IsNullOrWhiteSpace(userId) || order == null || order.UserId != userId)
                 return NotFound();
 
-            order.Status = "Cancelled";
+            if (order.Status is not ("Pending" or "Confirmed"))
+                return Conflict(new { message = "Скасувати можна лише замовлення, роботи за яким ще не розпочато." });
 
-            await _orderService.UpdateOrderAsync(order);
+            // The loaded DTO may be the cached instance, so do not modify it.
+            var cancelled = await _orderService.UpdateOrderAsync(new OrderDto
+            {
+                OrderId = order.OrderId,
+                OrderDate = order.OrderDate,
+                Status = "Cancelled"
+            });
 
-            return Ok(new { message = "Замовлення скасовано" });
+            return cancelled ? Ok(new { message = "Замовлення скасовано" }) : NotFound();
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
             var order = await _orderService.GetOrderByIdAsync(id);
-            if (order == null)
+            if (order == null || !order.IsVisibleTo(User))
                 return NotFound();
 
             return Ok(order);
@@ -235,6 +242,7 @@ namespace AutoserviceOrders.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             bool deleted = await _orderService.DeleteOrderAsync(id);
@@ -242,6 +250,7 @@ namespace AutoserviceOrders.API.Controllers
         }
 
         [HttpPost("{id}/confirm")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Confirm(int id)
         {
             bool confirmed = await _orderService.ConfirmOrderAsync(id);
@@ -257,6 +266,7 @@ namespace AutoserviceOrders.API.Controllers
         }
 
         [HttpGet("by-date")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetByDate([FromQuery] DateTime date)
         {
             var result = await _orderService.GetOrdersByDateAsync(date);

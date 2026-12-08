@@ -15,7 +15,7 @@ import {
 
 import { toast } from "sonner";
 
-import { getOrdersWithItems, updateOrder } from "../api/order";
+import { cancelOrder, getOrdersWithItems } from "../api/order";
 import { PageHeader } from "../components/PageHeader";
 import { OrderForecast } from "../components/OrderForecast";
 
@@ -58,11 +58,7 @@ export default function MyBookings() {
 
   const handleCancel = async (orderId: number) => {
     try {
-      await updateOrder({
-        orderId,
-        status: "Cancelled",
-        orderDate: new Date().toISOString(),
-      });
+      await cancelOrder(orderId);
 
       setOrders((prev) =>
         prev.map((o) =>

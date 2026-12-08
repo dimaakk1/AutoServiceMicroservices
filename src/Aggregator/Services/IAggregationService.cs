@@ -6,7 +6,7 @@ namespace AggregatorService.Services
     {
         Task<OrderWithReviewDto> GetOrderWithReviewAsync(int orderId);
         Task<List<OrderWithReviewDto>> GetAllOrdersWithReviewAsync(OrderAggregationFilterRequest filter);
-        Task<List<OrderWithReviewDto>> GetOrdersWithReviewsOnlyAsync();
+        Task<List<PublicReviewDto>> GetOrdersWithReviewsOnlyAsync();
         Task<List<OrderWithReviewDto>> GetMyOrdersWithReviewAsync(string userId);
     }
 

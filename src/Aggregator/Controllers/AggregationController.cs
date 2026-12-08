@@ -20,6 +20,7 @@ namespace AggregatorService.Controllers
         // ======================================================
         // GET SINGLE ORDER WITH REVIEW
         // ======================================================
+        [Authorize(Roles = "Admin")]
         [HttpGet("order/{orderId}")]
         public async Task<IActionResult> GetFullOrder(int orderId)
         {
@@ -34,6 +35,7 @@ namespace AggregatorService.Controllers
         // ======================================================
         // GET ALL ORDERS WITH REVIEW
         // ======================================================
+        [Authorize(Roles = "Admin")]
         [HttpGet("orders")]
         public async Task<IActionResult> GetAllOrders([FromQuery] OrderAggregationFilterRequest filter)
         {

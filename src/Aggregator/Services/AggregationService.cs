@@ -158,7 +158,7 @@ namespace AggregatorService.Services
         // ======================================================
         // ONLY REVIEWED ORDERS
         // ======================================================
-        public async Task<List<OrderWithReviewDto>> GetOrdersWithReviewsOnlyAsync()
+        public async Task<List<PublicReviewDto>> GetOrdersWithReviewsOnlyAsync()
         {
             var ordersResponse = await _orderClient.GetAllOrdersAsync(
                 new OrderFilterRequest
@@ -167,7 +167,7 @@ namespace AggregatorService.Services
                     Status = ""
                 });
 
-            var result = new List<OrderWithReviewDto>();
+            var result = new List<PublicReviewDto>();
 
             foreach (var order in ordersResponse.Orders)
             {
@@ -179,27 +179,15 @@ namespace AggregatorService.Services
                 var user = await _userClient.GetUserAsync(
                     new UserRequest { UserId = order.UserId });
 
-                result.Add(new OrderWithReviewDto
+                result.Add(new PublicReviewDto
                 {
                     OrderId = order.OrderId,
-                    UserId = order.UserId,
                     Username = user.Username,
-                    Email = user.Email,
-                    Status = order.Status,
-                    OrderDate = DateTime.Parse(order.OrderDate),
-                    VehicleId = EmptyToNull(order.VehicleId),
-                    VehicleDisplayName = EmptyToNull(order.VehicleDisplayName),
-                    VehicleVin = EmptyToNull(order.VehicleVin),
-                    VehicleLicensePlate = EmptyToNull(order.VehicleLicensePlate),
-
-                    Items = order.Items.Select(i => new OrderItemDto
+                    Items = order.Items.Select(i => new PublicReviewItemDto
                     {
                         ProductId = i.ProductId,
-                        ProductName = i.ProductName, // 🔥 FIX
-                        Quantity = i.Quantity,
-                        Price = (decimal)i.Price
+                        ProductName = i.ProductName
                     }).ToList(),
-
                     Review = review
                 });
             }

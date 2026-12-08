@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AutoserviceOrders.API.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
 
     [Route("api/Orders/[controller]")]
     [ApiController]

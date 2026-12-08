@@ -35,17 +35,8 @@ export const addOrderItem = (data: {
   });
 };
 
-export const updateOrder = (data: {
-  orderId: number;
-  orderDate: string;
-  status: string;
-}) => {
-  return api.put("/Orders/Order", {
-    orderId: data.orderId,
-    orderDate: data.orderDate,
-    status: data.status,
-  });
-};
+export const cancelOrder = (orderId: number) =>
+  api.put(`/Orders/Order/${orderId}/cancel`);
 
 export const getMechanicOrders = () =>
   api.get("/Orders/OrderItem/mechanic-with-items");
